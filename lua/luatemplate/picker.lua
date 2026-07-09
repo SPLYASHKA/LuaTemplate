@@ -1,5 +1,6 @@
 local buffer = require("luatemplate.buffer")
 local loader = require("luatemplate.loader")
+local utils = require("luatemplate.utils")
 
 local M = {}
 
@@ -19,7 +20,7 @@ function M.pick_template()
     buffer.create_buffer_from_template(selection)
   end)
 
-  coroutine.resume(co)
+  utils.safe_resume(co)
 end
 
 function M.ui_select(items, opts)
@@ -29,7 +30,7 @@ function M.ui_select(items, opts)
       -- schedule to ensure resume doesn't happen _before_ yield with
       -- default synchronous vim.ui.select
       vim.schedule(function()
-        coroutine.resume(co, choice or vim.NIL)
+        utils.safe_resume(co, choice or vim.NIL)
       end)
     end)
     return coroutine.yield()

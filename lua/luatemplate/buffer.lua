@@ -1,4 +1,5 @@
 local loader = require("luatemplate.loader")
+local utils = require("luatemplate.utils")
 
 local M = {}
 
@@ -13,7 +14,7 @@ function M.create_buffer_from_template(template_name)
 
   local template_fn = loader.load_template(template_name)
 
-  local co = coroutine.wrap(function()
+  local co = coroutine.create(function()
     local lines = template_fn(ctx)
 
     if type(lines) == "string" then
@@ -28,7 +29,7 @@ function M.create_buffer_from_template(template_name)
     end
   end)
 
-  co()
+  utils.safe_resume(co)
 end
 
 return M
