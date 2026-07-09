@@ -24,7 +24,7 @@ function M.create_buffer_from_template(template_name)
     vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
     vim.api.nvim_set_current_buf(bufnr)
     if ctx.filename and ctx.filename ~= "" then
-      -- FIX: potencial multinline filename
+      -- FIX: potential multiline filename
       vim.api.nvim_buf_set_name(bufnr, ctx.filename)
     end
   end)
