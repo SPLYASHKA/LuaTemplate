@@ -3,9 +3,8 @@ local utils = require("luatemplate.utils")
 
 local M = {}
 
--- create new buffer and paste template
 function M.create_buffer_from_template(template_name)
-  local bufnr = vim.api.nvim_create_buf(true, false) -- новый буфер
+  local bufnr = vim.api.nvim_create_buf(true, false)
   local ctx = {
     filename = nil,
     cwd = vim.fn.getcwd(),
@@ -23,8 +22,7 @@ function M.create_buffer_from_template(template_name)
 
     vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
     vim.api.nvim_set_current_buf(bufnr)
-    if ctx.filename and ctx.filename ~= "" then
-      -- FIX: potential multiline filename
+    if ctx.filename and ctx.filename ~= "" and not ctx.filename:match("[\n\r]") then
       vim.api.nvim_buf_set_name(bufnr, ctx.filename)
     end
   end)
