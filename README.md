@@ -11,6 +11,7 @@ Create new buffers from templates with support for Lua logic, support nested tem
 - Shared **context** for passing data between templates
 - Nested templates supported.
 - Async selection with vim.ui.select.
+- **Recursive** template lookup in subdirectories.
 
 ## Setup
 
@@ -47,9 +48,15 @@ require("luatemplate").setup({
 
 ## Add template
 
+### Template organization
+
+Templates can be organized in subdirectories. The picker will show them as `subdir/template.lua` in the selection list.
+
+> Directories and files prefixed with `_` are hidden from the picker.
+
 ### Static text file
 
-> All non *.lua files
+> All non `*.lua` files
 
 `example.md` in `templates_dir`:
 ```
@@ -108,7 +115,7 @@ This allows building complex dynamic structures (e.g. trees, repeated sections, 
 
 Just be careful to avoid infinite recursion.
 
-> Files prefixed with _ are hidden from the picker.
+> Files and directories prefixed with `_` are hidden from the picker.
 
 
 `_child.lua`:
@@ -186,6 +193,9 @@ local lt = require("luatemplate")
 -- Pick a template and create a buffer
 lt.pick_template()
 
+-- Create a buffer from a specific template (skip picker)
+lt.create_buffer_from_template("my_template.lua")
+
 -- Load template function (can be Lua or static file)
 local fn = lt.load_template("my_template.lua")
 local lines = fn(ctx)
@@ -193,8 +203,8 @@ local lines = fn(ctx)
 -- Get list of visible templates (without _ prefix)
 local list = lt.get_templates()
 
--- Async select helper (you can )
-local ui_select = lt.ui_select({"A", "B", "C"}, { prompt = "Choose:" })
+-- Async select helper
+local choice = lt.ui_select({"A", "B", "C"}, { prompt = "Choose:" })
 ```
 
 ### UI (vim.ui.select)
