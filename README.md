@@ -12,6 +12,7 @@ Create new buffers from templates with support for Lua logic, support nested tem
 - Nested templates supported.
 - Async selection with vim.ui.select.
 - **Recursive** template lookup in subdirectories.
+- Apply template to an **existing buffer** or create a new one.
 
 ## Setup
 
@@ -165,7 +166,7 @@ Value: from child
 
 ### Cursor positioning
 
-You can move the cursor after the template is applied using `vim.schedule`:
+Set `ctx.cursor` to move the cursor after the template is applied:
 
 ```lua
 return function(ctx)
@@ -175,15 +176,38 @@ return function(ctx)
     "Line 3",
   }
 
-  vim.schedule(function()
-    -- move cursor to last line
-    vim.api.nvim_win_set_cursor(0, { #lines, 0 })
-  end)
+  ctx.cursor = { #lines, 0 }
 
   return lines
 end
 ```
 
+
+### Apply template to an existing buffer
+
+Use `apply_template` to replace contents of the current buffer (or a specific one) with a template result:
+
+```lua
+-- Replace current buffer with template output
+lt.apply_template("my_template.lua")
+
+-- Or target a specific buffer
+lt.apply_template("my_template.lua", 5)
+```
+
+The template receives the current buffer's content in `ctx.buffer_content`:
+
+```lua
+return function(ctx)
+  local date = os.date()
+
+  return {
+    "-- Generated at " .. date,
+    "-- Original " .. #ctx.buffer_content .. " lines",
+    unpack(ctx.buffer_content),
+  }
+end
+```
 
 ### API
 
@@ -195,6 +219,10 @@ lt.pick_template()
 
 -- Create a buffer from a specific template (skip picker)
 lt.create_buffer_from_template("my_template.lua")
+
+-- Apply a template to an existing buffer
+lt.apply_template("my_template.lua")
+lt.apply_template("my_template.lua", bufnr)
 
 -- Load template function (can be Lua or static file)
 local fn = lt.load_template("my_template.lua")
