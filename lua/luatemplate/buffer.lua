@@ -23,6 +23,10 @@ local function apply_lines(bufnr, lines, ctx)
       vim.api.nvim_buf_set_name(bufnr, ctx.filename)
     end
   end
+
+  if ctx.cursor then
+    pcall(vim.api.nvim_win_set_cursor, 0, ctx.cursor)
+  end
 end
 
 function M.create_buffer_from_template(template_name)
