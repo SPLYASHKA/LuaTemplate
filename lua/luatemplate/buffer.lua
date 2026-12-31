@@ -29,6 +29,34 @@ local function apply_lines(bufnr, lines, ctx)
   end
 end
 
+local function apply_with_context(template_name, ctx)
+  local bufnr = ctx.bufnr
+  local callbacks = {}
+
+  function ctx:on_apply(fn)
+    assert(type(fn) == "function", "ctx:on_apply expects a function")
+    table.insert(callbacks, fn)
+  end
+
+  local co = coroutine.create(function()
+    local lines = run_template(template_name, ctx)
+    apply_lines(bufnr, lines, ctx)
+
+    if #callbacks > 0 then
+      vim.schedule(function()
+        for _, fn in ipairs(callbacks) do
+          local ok, err = xpcall(fn, debug.traceback)
+          if not ok then
+            utils.notify_error(err)
+          end
+        end
+      end)
+    end
+  end)
+
+  utils.safe_resume(co)
+end
+
 function M.create_buffer_from_template(template_name)
   local bufnr = vim.api.nvim_create_buf(true, false)
 
@@ -39,16 +67,13 @@ function M.create_buffer_from_template(template_name)
   }
   vim.api.nvim_set_current_buf(bufnr)
 
-  local co = coroutine.create(function()
-    local lines = run_template(template_name, ctx)
-    apply_lines(bufnr, lines, ctx)
-  end)
-
-  utils.safe_resume(co)
+  apply_with_context(template_name, ctx)
 end
 
 function M.apply_template(template_name, bufnr)
-  bufnr = bufnr or 0
+  if not bufnr or bufnr == 0 then
+    bufnr = vim.api.nvim_get_current_buf()
+  end
 
   local ctx = {
     filename = vim.api.nvim_buf_get_name(bufnr),
@@ -57,12 +82,7 @@ function M.apply_template(template_name, bufnr)
     buffer_content = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false),
   }
 
-  local co = coroutine.create(function()
-    local lines = run_template(template_name, ctx)
-    apply_lines(bufnr, lines, ctx)
-  end)
-
-  utils.safe_resume(co)
+  apply_with_context(template_name, ctx)
 end
 
 return M

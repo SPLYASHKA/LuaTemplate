@@ -183,6 +183,27 @@ end
 ```
 
 
+### After-apply callbacks
+
+Use `ctx:on_apply(fn)` to run code after the template's lines, filename, and
+cursor have been applied. This works for both new and existing buffers.
+Callbacks are scheduled outside the template coroutine and run in registration
+order. They are skipped if applying the template fails. A callback error is
+reported without stopping the remaining callbacks.
+
+```lua
+return function(ctx)
+  ctx:on_apply(function()
+    vim.bo[ctx.bufnr].filetype = "markdown"
+  end)
+
+  return { "# Hello from LuaTemplate!" }
+end
+```
+
+Callbacks receive no arguments. Use `ctx.bufnr` to refer to the target buffer:
+it may no longer be the current buffer when the callback runs.
+
 ### Apply template to an existing buffer
 
 Use `apply_template` to replace contents of the current buffer (or a specific one) with a template result:
