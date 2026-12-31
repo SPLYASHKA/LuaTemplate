@@ -110,6 +110,25 @@ return function(ctx)
 end
 ```
 
+### Lua template with text input
+
+Use `lt.ui_input(opts)` to wait for text input inside a template. It uses
+`vim.ui.input` in a coroutine and falls back to `vim.fn.input` outside one.
+Canceling returns `vim.NIL`; submitting an empty input returns `""`.
+
+```lua
+local lt = require("luatemplate")
+
+return function(ctx)
+  local title = lt.ui_input({ prompt = "Note title: " })
+  if title == vim.NIL or title == "" then
+    return ctx.buffer_content or {}
+  end
+
+  return { "# " .. title }
+end
+```
+
 ### Nested templates
 Use `ctx:template(name)` to run another template with the same context and get
 its lines. The child can update `ctx` or register `on_apply` callbacks. Its
@@ -261,11 +280,15 @@ local list = lt.get_templates()
 
 -- Async select helper
 local choice = lt.ui_select({"A", "B", "C"}, { prompt = "Choose:" })
+
+-- Async text input helper
+local title = lt.ui_input({ prompt = "Note title: " })
 ```
 
-### UI (vim.ui.select)
+### UI (vim.ui.select and vim.ui.input)
 
-LuaTemplate uses Neovim’s built-in `vim.ui.select` for user interaction.
+LuaTemplate uses Neovim’s `vim.ui.select` for choices and `vim.ui.input` for
+text input inside templates.
 
 This means you can **change the UI globally** by installing another plugin.
 
@@ -275,7 +298,8 @@ This means you can **change the UI globally** by installing another plugin.
 - [snacks.nvim](https://github.com/folke/snacks.nvim)
 - [dressing.nvim](https://github.com/stevearc/dressing.nvim)
 
-These plugins override **vim.ui.select**, so LuaTemplate will automatically use them.
+LuaTemplate automatically uses any overrides those plugins install for
+`vim.ui.select` or `vim.ui.input`.
 
 ## License
 

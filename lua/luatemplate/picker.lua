@@ -44,4 +44,21 @@ function M.ui_select(items, opts)
   end
 end
 
+function M.ui_input(opts)
+  opts = opts or {}
+
+  local co, is_main = coroutine.running()
+  if co and not is_main then
+    vim.ui.input(opts, function(value)
+      -- As with ui_select, the UI callback may run before the coroutine yields.
+      vim.schedule(function()
+        utils.safe_resume(co, value or vim.NIL)
+      end)
+    end)
+    return coroutine.yield()
+  end
+
+  return vim.fn.input(vim.tbl_extend("force", opts, { cancelreturn = vim.NIL }))
+end
+
 return M
