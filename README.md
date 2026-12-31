@@ -111,10 +111,11 @@ end
 ```
 
 ### Nested templates
-Templates can call other templates — even in a recursive manner.
-This allows building complex dynamic structures (e.g. trees, repeated sections, generators).
+Use `ctx:template(name)` to run another template with the same context and get
+its lines. The child can update `ctx` or register `on_apply` callbacks. Its
+lines are not inserted separately: the parent decides what to return.
 
-Just be careful to avoid infinite recursion.
+Templates can call each other recursively; be careful to avoid infinite recursion.
 
 > Files and directories prefixed with `_` are hidden from the picker.
 
@@ -125,25 +126,19 @@ return function(ctx)
   ctx.value = "from child"
 
   return {
-    "Child line 1",
+    ctx.heading or "Child line 1",
     "Child line 2",
   }
 end
 ```
 `parent.lua`:
 ```lua
-local lt = require("luatemplate")
-
 return function(ctx)
-  local child = lt.load_template("_child.lua")
-
   local lines = {
     "Parent line 1",
   }
 
-  local child_lines = child(ctx)
-
-  vim.list_extend(lines, child_lines)
+  vim.list_extend(lines, ctx:template("_child.lua"))
 
   vim.list_extend(lines, {
     "Parent line 2",
@@ -163,6 +158,18 @@ Child line 2
 Parent line 2
 Value: from child
 ```
+
+Use `lt.load_template` if you want to pass a different context instead of
+sharing the parent's `ctx`:
+
+```lua
+local lt = require("luatemplate")
+local child = lt.load_template("_child.lua")
+local child_ctx = { heading = "Custom heading" }
+local child_lines = child(child_ctx) -- first line: "Custom heading"
+```
+
+When calling a template directly, supply any context fields or methods it needs.
 
 ### Cursor positioning
 

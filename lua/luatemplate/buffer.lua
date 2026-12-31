@@ -33,6 +33,10 @@ local function apply_with_context(template_name, ctx)
   local bufnr = ctx.bufnr
   local callbacks = {}
 
+  function ctx:template(name)
+    return run_template(name, self)
+  end
+
   function ctx:on_apply(fn)
     assert(type(fn) == "function", "ctx:on_apply expects a function")
     table.insert(callbacks, fn)
