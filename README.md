@@ -230,6 +230,10 @@ end
 Callbacks receive no arguments. Use `ctx.bufnr` to refer to the target buffer:
 it may no longer be the current buffer when the callback runs.
 
+If a template fails before it finishes applying, LuaTemplate removes the newly
+created buffer unless it has unsaved changes. Existing buffers are left open,
+and errors in `on_apply` do not trigger cleanup.
+
 ### Apply template to an existing buffer
 
 Use `apply_template` to replace contents of the current buffer (or a specific one) with a template result:

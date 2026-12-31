@@ -29,7 +29,7 @@ local function apply_lines(bufnr, lines, ctx)
   end
 end
 
-local function apply_with_context(template_name, ctx)
+local function apply_with_context(template_name, ctx, delete_on_error)
   local bufnr = ctx.bufnr
   local callbacks = {}
 
@@ -43,8 +43,19 @@ local function apply_with_context(template_name, ctx)
   end
 
   local co = coroutine.create(function()
-    local lines = run_template(template_name, ctx)
-    apply_lines(bufnr, lines, ctx)
+    local ok, err = xpcall(function()
+      local lines = run_template(template_name, ctx)
+      apply_lines(bufnr, lines, ctx)
+    end, debug.traceback)
+
+    if not ok then
+      -- Do not discard unsaved edits made while waiting for input.
+      if delete_on_error and vim.api.nvim_buf_is_valid(bufnr) and not vim.bo[bufnr].modified then
+        pcall(vim.api.nvim_buf_delete, bufnr, {})
+      end
+      utils.notify_error(tostring(err))
+      return
+    end
 
     if #callbacks > 0 then
       vim.schedule(function()
@@ -71,7 +82,7 @@ function M.create_buffer_from_template(template_name)
   }
   vim.api.nvim_set_current_buf(bufnr)
 
-  apply_with_context(template_name, ctx)
+  apply_with_context(template_name, ctx, true)
 end
 
 function M.apply_template(template_name, bufnr)
